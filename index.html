@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feliz Navidad, Elena · De Adria</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg: #F6F8F5;
+      --surface: #FFFFFF;
+      --accent: #8B1E24;
+      --accent-light: #B23A42;
+      --pine: #1E4635;
+      --gold: #C5A059;
+      --rose: #E9DFCE;
+      --text: #222925;
+      --muted: #5B6660;
+      --border: #E0D8C8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    h1, h2, h3, .serif { font-family: 'Playfair Display', Georgia, serif; }
+
+    /* SNOWFALL EFFECT */
+    #snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      overflow: hidden;
+    }
+    .snowflake {
+      position: absolute;
+      top: -10px;
+      color: #FFFFFF;
+      text-shadow: 0 0 6px rgba(197, 160, 89, 0.45);
+      user-select: none;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to { transform: translateY(105vh) rotate(360deg); }
+    }
+
+    /* LOCK SCREEN */
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(160deg, #163327 0%, #244C3B 55%, #5A1A1E 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    #lock-screen.unlocked { opacity: 0; visibility: hidden; pointer-events: none; }
+    .lock-badge {
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #E5C88B;
+      margin-bottom: 0.75rem;
+      font-weight: 500;
+    }
+    .lock-title {
+      font-size: clamp(2rem, 5vw, 3rem);
+      color: #FFFDF8;
+      margin-bottom: 0.5rem;
+    }
+    .lock-sub {
+      color: #E2D9C8;
+      font-size: 1rem;
+      margin-bottom: 2.2rem;
+      max-width: 340px;
+    }
+    .heart-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      outline: none;
+      transition: transform 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .heart-btn:active { transform: scale(0.92); }
+    .heart-svg { width: 130px; height: 130px; filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.35)); }
+    .tap-counter {
+      margin-top: 1.4rem;
+      font-size: 0.92rem;
+      color: #E5C88B;
+      font-weight: 500;
+    }
+
+    /* MAIN CONTENT */
+    main { max-width: 680px; margin: 0 auto; padding: 0 1.25rem 4rem; position: relative; z-index: 2; }
+    section { padding: 3.5rem 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: none; }
+    .section-kicker {
+      text-align: center;
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 0.45rem;
+      font-weight: 600;
+    }
+    .section-title {
+      text-align: center;
+      font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+      color: var(--pine);
+      margin-bottom: 1.8rem;
+    }
+
+    /* HERO */
+    .hero { text-align: center; padding: 4rem 0 3rem; }
+    .hero h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); color: var(--accent); margin-bottom: 0.5rem; }
+    .hero p { color: var(--muted); font-size: 1rem; }
+
+    /* VINYL PLAYER */
+    .vinyl-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(30, 70, 53, 0.06);
+    }
+    .vinyl-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: inline-block;
+      margin-bottom: 1.2rem;
+    }
+    .vinyl {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, var(--accent) 0%, var(--accent) 22%, #1d1819 23%, #2e2628 24%, #181415 36%, #292224 37%, #141112 52%, #241e20 53%, #100d0e 100%);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+      transition: transform 0.3s ease;
+    }
+    .vinyl.playing { animation: spin 5s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .vinyl-label {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #F4EFE3;
+      border: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-size: 1.2rem;
+    }
+    .song-title { font-size: 1.3rem; color: var(--pine); font-weight: 600; }
+    .song-artist { color: var(--muted); font-size: 0.95rem; margin-bottom: 0.6rem; }
+    .song-status { font-size: 0.85rem; color: var(--accent); font-weight: 500; }
+    .song-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.5rem; display: none; }
+
+    /* CAROUSEL */
+    .carousel-wrapper { position: relative; max-width: 440px; margin: 0 auto; }
+    .carousel-viewport {
+      overflow: hidden;
+      border-radius: 22px;
+      background: var(--rose);
+      border: 2px solid rgba(197, 160, 89, 0.35);
+      box-shadow: 0 14px 34px rgba(30, 70, 53, 0.12);
+      aspect-ratio: 4 / 5;
+      position: relative;
+    }
+    .carousel-track {
+      display: flex;
+      height: 100%;
+      transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .carousel-slide {
+      min-width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ECE6DA;
+    }
+    .carousel-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .carousel-counter {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(30, 70, 53, 0.78);
+      color: #FFFDF8;
+      font-size: 0.78rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+    .carousel-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--pine);
+      font-size: 1.2rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .carousel-btn.prev { left: 10px; }
+    .carousel-btn.next { right: 10px; }
+    .carousel-dots {
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 1rem;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .dot.active { background: var(--accent); width: 22px; border-radius: 999px; }
+
+    /* LETTER */
+    .letter-card {
+      background: #FFFDF8;
+      border: 1px solid var(--gold);
+      border-radius: 20px;
+      padding: 2.2rem 1.8rem;
+      box-shadow: 0 12px 30px rgba(30, 70, 53, 0.06);
+      font-size: 1.02rem;
+      line-height: 1.85;
+      color: var(--text);
+    }
+    .letter-card p { margin-bottom: 1.1rem; }
+    .letter-card p:last-child { margin-bottom: 0; }
+    .letter-sign {
+      margin-top: 1.5rem;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-style: italic;
+      font-size: 1.2rem;
+      color: var(--accent);
+    }
+
+    /* COUNTER */
+    .counter-box {
+      background: linear-gradient(135deg, var(--pine) 0%, #143326 100%);
+      color: #FFFDF8;
+      border: 1px solid var(--gold);
+      border-radius: 24px;
+      padding: 2.2rem 1.2rem;
+      text-align: center;
+      margin-bottom: 2.8rem;
+      box-shadow: 0 14px 32px rgba(30, 70, 53, 0.24);
+    }
+    .counter-days {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(3rem, 10vw, 4.4rem);
+      line-height: 1;
+      font-weight: 700;
+      color: #F3DFB1;
+    }
+    .counter-label { font-size: 0.9rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.9; margin-top: 0.4rem; }
+    .counter-sub {
+      display: flex;
+      justify-content: center;
+      gap: 1.25rem;
+      margin-top: 1.25rem;
+      font-size: 0.85rem;
+      opacity: 0.92;
+    }
+    .counter-place { margin-top: 1rem; font-size: 0.88rem; color: #E5D6B8; font-style: italic; }
+
+    /* TIMELINE */
+    .timeline { position: relative; padding-left: 1.5rem; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--gold);
+    }
+    .timeline-item {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.2rem;
+      margin-bottom: 1.3rem;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      box-shadow: 0 6px 20px rgba(30, 70, 53, 0.05);
+    }
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: -1.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg);
+    }
+    .timeline-img {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 2px solid var(--gold);
+      background: var(--rose);
+    }
+    .timeline-title { font-size: 1.05rem; color: var(--pine); font-weight: 600; margin-bottom: 0.25rem; }
+    .timeline-text { font-size: 0.92rem; color: var(--muted); }
+
+    /* MAP */
+    #map {
+      width: 100%;
+      height: 360px;
+      min-height: 360px;
+      border-radius: 22px;
+      border: 1px solid var(--gold);
+      box-shadow: 0 10px 28px rgba(30, 70, 53, 0.08);
+      margin-bottom: 1.4rem;
+      z-index: 1;
+      background: #E9E6DF;
+    }
+    .places-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+    }
+    .place-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--pine);
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .place-pill:hover { background: var(--rose); border-color: var(--gold); }
+
+    /* FINAL PHOTO */
+    .final-photo-card {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      aspect-ratio: 4 / 5;
+      max-width: 440px;
+      margin: 0 auto;
+      border: 2px solid var(--gold);
+      box-shadow: 0 16px 38px rgba(30, 70, 53, 0.16);
+      background: var(--rose);
+    }
+    .final-photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .final-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(22, 51, 39, 0.82) 0%, transparent 50%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 2rem;
+      color: #fff;
+      text-align: center;
+    }
+    .final-overlay h3 { font-size: 2rem; color: #F7E8C6; }
+    .final-overlay p { font-size: 0.92rem; opacity: 0.92; margin-top: 0.3rem; }
+
+    /* SURPRISE / QUIZ / VOUCHER */
+    .surprise-box {
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2.2rem 1.5rem;
+      box-shadow: 0 10px 30px rgba(30, 70, 53, 0.06);
+    }
+    .cta-btn {
+      background: var(--accent);
+      color: #fff;
+      border: 1px solid var(--gold);
+      padding: 0.95rem 2rem;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s;
+      box-shadow: 0 8px 20px rgba(139, 30, 36, 0.28);
+    }
+    .cta-btn:hover { background: var(--accent-light); transform: translateY(-2px); }
+
+    .quiz-container, .voucher-container { display: none; text-align: center; }
+    .quiz-progress { font-size: 0.82rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 0.6rem; font-weight: 600; }
+    .quiz-question { font-size: 1.25rem; color: var(--pine); margin-bottom: 1.4rem; }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.7rem; max-width: 380px; margin: 0 auto; }
+    .quiz-opt {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.85rem 1.2rem;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      color: var(--text);
+      transition: all 0.2s;
+    }
+    .quiz-opt:hover { border-color: var(--gold); background: var(--rose); }
+    .quiz-feedback { margin-top: 1rem; font-size: 0.9rem; color: var(--accent); min-height: 1.4em; }
+
+    .voucher {
+      border: 2px dashed var(--gold);
+      background: linear-gradient(145deg, #FFFDF8 0%, #F4ECE0 100%);
+      border-radius: 22px;
+      padding: 2.2rem 1.5rem;
+      margin-top: 1rem;
+    }
+    .voucher-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--pine);
+      margin-bottom: 0.6rem;
+      font-weight: 600;
+    }
+    .voucher-title {
+      font-size: clamp(1.8rem, 5vw, 2.5rem);
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+    }
+    .voucher-desc { color: var(--muted); font-size: 0.98rem; max-width: 360px; margin: 0 auto; }
+
+    footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 2rem 0 1rem; }
+  </style>
+</head>
+<body>
+
+  <!-- SNOWFALL -->
+  <div id="snow-container" aria-hidden="true"></div>
+
+  <!-- 1. PANTALLA DE DESBLOQUEO NAVIDEÑA -->
+  <div id="lock-screen">
+    <div class="lock-badge">❄ Feliz Navidad · De Adria para Elena ❄</div>
+    <h1 class="lock-title serif">Tienes un regalo</h1>
+    <p class="lock-sub">Toca el corazón para abrir tu regalo</p>
+    <button class="heart-btn" id="heartBtn" aria-label="Tocar corazón">
+      <svg class="heart-svg" viewBox="0 0 100 92" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="heartClip">
+            <path d="M50 88 C50 88 8 60 8 30 C8 14 20 4 34 4 C42 4 47 8 50 14 C53 8 58 4 66 4 C80 4 92 14 92 30 C92 60 50 88 50 88 Z" />
+          </clipPath>
+        </defs>
+        <path d="M50 88 C50 88 8 60 8 30 C8 14 20 4 34 4 C42 4 47 8 50 14 C53 8 58 4 66 4 C80 4 92 14 92 30 C92 60 50 88 50 88 Z"
+              fill="rgba(255,253,248,0.18)" stroke="#E5C88B" stroke-width="2.5" />
+        <rect id="heartFill" x="0" y="92" width="100" height="92" fill="#9E2A2B" clip-path="url(#heartClip)" style="transition: y 0.35s ease;" />
+      </svg>
+    </button>
+    <div class="tap-counter" id="tapCounter">0 / 5 toques</div>
+  </div>
+
+  <main>
+    <!-- HERO -->
+    <div class="hero">
+      <div class="section-kicker">❄ Feliz Navidad · 18 de abril de 2025 · Logroño ❄</div>
+      <h1>Adria &amp; Elena</h1>
+      <p>Desliza hacia abajo para recorrer nuestra historia</p>
+    </div>
+
+    <!-- 2. NUESTRA CANCIÓN -->
+    <section>
+      <div class="section-kicker">Dale al play</div>
+      <h2 class="section-title">Nuestra canción</h2>
+      <div class="vinyl-card">
+        <audio id="songAudio" src="cancion.mp3" preload="metadata"></audio>
+        <button class="vinyl-btn" id="vinylBtn" aria-label="Reproducir Soleao">
+          <div class="vinyl" id="vinyl">
+            <div class="vinyl-label" id="vinylIcon">▶</div>
+          </div>
+        </button>
+        <div class="song-title serif">Soleao</div>
+        <div class="song-artist">Quevedo</div>
+        <div class="song-status" id="songStatus">Toca el disco para reproducir</div>
+        <div class="song-note" id="songNote">Coloca <strong>cancion.mp3</strong> en la misma carpeta que <code>index.html</code> para escucharla.</div>
+      </div>
+    </section>
+
+    <!-- 3. GALERÍA DESLIZABLE (9 FOTOS) -->
+    <section>
+      <div class="section-kicker">Recuerdos</div>
+      <h2 class="section-title">Momentos que no se borran</h2>
+      <div class="carousel-wrapper">
+        <div class="carousel-viewport">
+          <div class="carousel-track" id="carouselTrack">
+            <div class="carousel-slide"><img src="foto1.jpg" alt="Foto 1" /></div>
+            <div class="carousel-slide"><img src="foto2.jpg" alt="Foto 2" /></div>
+            <div class="carousel-slide"><img src="foto3.jpg" alt="Foto 3" /></div>
+            <div class="carousel-slide"><img src="foto4.jpg" alt="Foto 4" /></div>
+            <div class="carousel-slide"><img src="foto5.jpg" alt="Foto 5" /></div>
+            <div class="carousel-slide"><img src="foto6.jpg" alt="Foto 6" /></div>
+            <div class="carousel-slide"><img src="foto7.jpg" alt="Foto 7" /></div>
+            <div class="carousel-slide"><img src="foto8.jpg" alt="Foto 8" /></div>
+            <div class="carousel-slide"><img src="foto9.jpg" alt="Foto 9" /></div>
+          </div>
+          <div class="carousel-counter" id="carouselCounter">1 / 9</div>
+          <button class="carousel-btn prev" id="prevBtn" aria-label="Anterior">‹</button>
+          <button class="carousel-btn next" id="nextBtn" aria-label="Siguiente">›</button>
+        </div>
+        <div class="carousel-dots" id="carouselDots"></div>
+      </div>
+    </section>
+
+    <!-- 4. LA CARTA -->
+    <section>
+      <div class="section-kicker">Para ti</div>
+      <h2 class="section-title">Unas palabras</h2>
+      <div class="letter-card">
+        <p>Elena,</p>
+        <p>Desde aquel 18 de abril en Logroño no hemos dejado de sumar momentos que no cambiaría por nada. Me flipa cómo, sin darnos casi ni cuenta, hemos pasado de los nervios y la incertidumbre de la primera vez que nos vimos a sentirnos como en casa en cualquier sitio.</p>
+        <p>Se que no nos vemos tanto como una relación cualquiera pero contigo todo es más fácil, más divertido y mucho mejor. Gracias por tu forma de ser, por cómo me haces reír y por querer compartir cada aventura conmigo.</p>
+        <p>Esto es solo una pequeña parte de todo lo que ya hemos vivido, pero lo que más ilusión me hace es todo lo que nos queda por delante. Y para ir preparando el siguiente capítulo... sigue bajando.</p>
+        <div class="letter-sign">Te quiero muchísimo,<br />Adria</div>
+      </div>
+    </section>
+
+    <!-- 5. CONTADOR + LÍNEA DEL TIEMPO (5 HITOS) -->
+    <section>
+      <div class="section-kicker">Nuestro tiempo</div>
+      <h2 class="section-title">Cada día suma</h2>
+      <div class="counter-box">
+        <div class="counter-days" id="daysCount">0</div>
+        <div class="counter-label">días juntos</div>
+        <div class="counter-sub">
+          <span><strong id="hoursCount">00</strong> h</span>
+          <span><strong id="minsCount">00</strong> min</span>
+          <span><strong id="secsCount">00</strong> s</span>
+        </div>
+        <div class="counter-place">Desde el 18 de abril de 2025 · Logroño</div>
+      </div>
+
+      <div class="timeline">
+        <div class="timeline-item">
+          <img class="timeline-img" src="hito1.jpg" alt="Hito 1" />
+          <div>
+            <div class="timeline-title serif">Primera escapada</div>
+            <div class="timeline-text">Primera escapada juntos, que decir, mucha incertidumbre y ganas de conocernos. La primera de muchas...</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <img class="timeline-img" src="hito2.jpg" alt="Hito 2" />
+          <div>
+            <div class="timeline-title serif">Segunda escapada</div>
+            <div class="timeline-text">Segunda en muy poco tiempo, mucho mas tranquila, ya nos empezábamos a conocer mas a fondo. Todo lo que veia en ti me encantaba</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <img class="timeline-img" src="hito3.jpg" alt="Hito 3" />
+          <div>
+            <div class="timeline-title serif">El norte</div>
+            <div class="timeline-text">Primera vez en el norte contigo, fue una semana increible. Conviviendo los dos de manera fascinante, cada año se tiene que repetir.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <img class="timeline-img" src="hito4.jpg" alt="Hito 4" />
+          <div>
+            <div class="timeline-title serif">Nuestro primer vuelo</div>
+            <div class="timeline-text">Esta vez en avión, a conocer un país nuevo... muy feliz por haberlo hecho contigo.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <img class="timeline-img" src="hito5.jpg" alt="Hito 5" />
+          <div>
+            <div class="timeline-title serif">En la nieve</div>
+            <div class="timeline-text">En la nieve, vaya risas con mis rebozadas... tranquila que este año te toca a ti</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. EL MAPA DE NUESTRA HISTORIA (7 DESTINOS SIN FECHAS) -->
+    <section>
+      <div class="section-kicker">Nuestros destinos</div>
+      <h2 class="section-title">El mapa de nuestra historia</h2>
+      <div id="map"></div>
+      <div class="places-grid" id="placesGrid"></div>
+    </section>
+
+    <!-- 7. FOTO FINAL -->
+    <section>
+      <div class="final-photo-card">
+        <img src="final.jpg" alt="Adria y Elena" />
+        <div class="final-overlay">
+          <h3>Adria &amp; Elena</h3>
+          <p>Feliz Navidad y que nos queden mil inviernos juntos</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. SORPRESA FINAL: MINI TEST + VALE VIAJE A FLORENCIA -->
+    <section>
+      <div class="section-kicker">🎁 Regalo de Navidad 🎁</div>
+      <h2 class="section-title">¿Lista para tu regalo?</h2>
+      <div class="surprise-box">
+        <div id="surpriseStart">
+          <p style="color: var(--muted); margin-bottom: 1.4rem;">Responde a 3 preguntas rápidas sobre nosotros para desbloquear tu regalo.</p>
+          <button class="cta-btn" id="startQuizBtn">Abrir la sorpresa</button>
+        </div>
+
+        <div class="quiz-container" id="quizContainer">
+          <div class="quiz-progress" id="quizProgress">Pregunta 1 de 3</div>
+          <div class="quiz-question serif" id="quizQuestion"></div>
+          <div class="quiz-options" id="quizOptions"></div>
+          <div class="quiz-feedback" id="quizFeedback"></div>
+        </div>
+
+        <div class="voucher-container" id="voucherContainer">
+          <div class="serif" style="font-size: 1.3rem; color: var(--pine); margin-bottom: 0.5rem;">¡Feliz Navidad, mi vida!</div>
+          <div class="voucher">
+            <div class="voucher-tag">❄ Vale especial de Navidad ❄</div>
+            <div class="voucher-title serif">Viaje a Florencia</div>
+            <p class="voucher-desc">Nos vamos a Florencia, Elena. Prepárate para perdernos por sus calles, comer pasta increíble y seguir sumando recuerdos juntos.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>Hecho con todo mi cariño · Feliz Navidad · Adria</footer>
+  </main>
+
+  <script>
+    // SNOWFALL
+    const snowContainer = document.getElementById('snow-container');
+    for (let i = 0; i < 32; i++) {
+      const flake = document.createElement('div');
+      flake.className = 'snowflake';
+      flake.textContent = i % 3 === 0 ? '❄' : '•';
+      flake.style.left = Math.random() * 100 + 'vw';
+      flake.style.fontSize = (Math.random() * 10 + 8) + 'px';
+      flake.style.opacity = (Math.random() * 0.55 + 0.25).toFixed(2);
+      flake.style.animationDuration = (Math.random() * 7 + 6) + 's';
+      flake.style.animationDelay = (Math.random() * 8) + 's';
+      snowContainer.appendChild(flake);
+    }
+
+    // 6. MAP (7 DESTINOS AGRUPADOS CON VARIAS CHINCHETAS)
+    let mapInstance = null;
+    const places = [
+      { name: 'Costa Brava', points: [{ label: 'Costa Brava', coords: [41.97, 3.16] }] },
+      { name: 'Asturias', points: [
+          { label: 'Gijón', coords: [43.5322, -5.6611] },
+          { label: 'Oviedo', coords: [43.3614, -5.8593] }
+        ]
+      },
+      { name: 'Cantabria', points: [
+          { label: 'Santander', coords: [43.4623, -3.8099] },
+          { label: 'Santoña', coords: [43.4418, -3.4576] }
+        ]
+      },
+      { name: 'País Vasco', points: [
+          { label: 'Bilbao', coords: [43.2630, -2.9350] },
+          { label: 'San Sebastián', coords: [43.3183, -1.9812] }
+        ]
+      },
+      { name: 'Valencia', points: [{ label: 'Valencia', coords: [39.4699, -0.3763] }] },
+      { name: 'Palermo', points: [{ label: 'Palermo', coords: [38.1157, 13.3615] }] },
+      { name: 'Múnich', points: [{ label: 'Múnich', coords: [48.1351, 11.5820] }] }
+    ];
+
+    function initMap() {
+      if (mapInstance || typeof L === 'undefined') return;
+      mapInstance = L.map('map', { scrollWheelZoom: false });
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18,
+        attribution: 'Tiles &copy; Esri'
+      }).addTo(mapInstance);
+
+      const allBounds = [];
+      let activeMarkers = [];
+      const placesGrid = document.getElementById('placesGrid');
+      placesGrid.innerHTML = '';
+
+      function showGroup(group) {
+        activeMarkers.forEach(m => mapInstance.removeLayer(m));
+        activeMarkers = [];
+        const groupBounds = [];
+        group.points.forEach(pt => {
+          const marker = L.marker(pt.coords).addTo(mapInstance).bindPopup(`<strong>${pt.label}</strong>`);
+          activeMarkers.push(marker);
+          groupBounds.push(pt.coords);
+        });
+        if (groupBounds.length === 1) {
+          mapInstance.flyTo(groupBounds[0], 9, { duration: 0.9 });
+          activeMarkers[0].openPopup();
+        } else {
+          mapInstance.flyToBounds(groupBounds, { padding: [55, 55], maxZoom: 10, duration: 0.9 });
+        }
+      }
+
+      // Vista inicial: mostrar todos los destinos
+      places.forEach((group, i) => {
+        group.points.forEach(pt => {
+          const marker = L.marker(pt.coords).addTo(mapInstance).bindPopup(`<strong>${pt.label}</strong>`);
+          activeMarkers.push(marker);
+          allBounds.push(pt.coords);
+        });
+
+        const pill = document.createElement('button');
+        pill.className = 'place-pill';
+        pill.textContent = `${i + 1}. ${group.name}`;
+        pill.addEventListener('click', () => {
+          showGroup(group);
+        });
+        placesGrid.appendChild(pill);
+      });
+
+      mapInstance.fitBounds(allBounds, { padding: [40, 40] });
+    }
+
+    function refreshMap() {
+      initMap();
+      if (mapInstance) {
+        setTimeout(() => {
+          mapInstance.invalidateSize();
+        }, 300);
+      }
+    }
+
+    window.addEventListener('load', refreshMap);
+
+    // 1. LOCK SCREEN
+    const heartBtn = document.getElementById('heartBtn');
+    const heartFill = document.getElementById('heartFill');
+    const tapCounter = document.getElementById('tapCounter');
+    const lockScreen = document.getElementById('lock-screen');
+    let taps = 0;
+    const totalTaps = 5;
+
+    heartBtn.addEventListener('click', () => {
+      if (taps >= totalTaps) return;
+      taps++;
+      const y = 92 - (92 * (taps / totalTaps));
+      heartFill.setAttribute('y', y);
+      tapCounter.textContent = `${taps} / ${totalTaps} toques`;
+      if (taps >= totalTaps) {
+        tapCounter.textContent = '¡Abriendo...!';
+        setTimeout(() => {
+          lockScreen.classList.add('unlocked');
+          refreshMap();
+        }, 450);
+      }
+    });
+
+    // 2. VINYL SONG PLAYER
+    const songAudio = document.getElementById('songAudio');
+    const vinylBtn = document.getElementById('vinylBtn');
+    const vinyl = document.getElementById('vinyl');
+    const vinylIcon = document.getElementById('vinylIcon');
+    const songStatus = document.getElementById('songStatus');
+    const songNote = document.getElementById('songNote');
+
+    vinylBtn.addEventListener('click', () => {
+      if (songAudio.paused) {
+        songAudio.play().then(() => {
+          vinyl.classList.add('playing');
+          vinylIcon.textContent = '❚❚';
+          songStatus.textContent = 'Reproduciendo...';
+          songNote.style.display = 'none';
+        }).catch(() => {
+          songStatus.textContent = 'No se encontró cancion.mp3';
+          songNote.style.display = 'block';
+        });
+      } else {
+        songAudio.pause();
+        vinyl.classList.remove('playing');
+        vinylIcon.textContent = '▶';
+        songStatus.textContent = 'Toca el disco para reproducir';
+      }
+    });
+    songAudio.addEventListener('ended', () => {
+      vinyl.classList.remove('playing');
+      vinylIcon.textContent = '▶';
+      songStatus.textContent = 'Toca el disco para reproducir';
+    });
+
+    // 3. CAROUSEL (9 FOTOS)
+    const track = document.getElementById('carouselTrack');
+    const slides = document.querySelectorAll('.carousel-slide');
+    const counter = document.getElementById('carouselCounter');
+    const dotsWrap = document.getElementById('carouselDots');
+    let currentSlide = 0;
+
+    slides.forEach((_, idx) => {
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (idx === 0 ? ' active' : '');
+      dot.addEventListener('click', () => goToSlide(idx));
+      dotsWrap.appendChild(dot);
+    });
+    const dots = document.querySelectorAll('.dot');
+
+    function goToSlide(idx) {
+      currentSlide = (idx + slides.length) % slides.length;
+      track.style.transform = `translateX(-${currentSlide * 100}%)`;
+      counter.textContent = `${currentSlide + 1} / ${slides.length}`;
+      dots.forEach((d, i) => d.classList.toggle('active', i === currentSlide));
+    }
+    document.getElementById('prevBtn').addEventListener('click', () => goToSlide(currentSlide - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => goToSlide(currentSlide + 1));
+
+    // 5. LIVE COUNTER (18 ABRIL 2025)
+    const startDate = new Date('2025-04-18T00:00:00');
+    function updateCounter() {
+      const now = new Date();
+      const diff = Math.max(0, now - startDate);
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+      document.getElementById('daysCount').textContent = days;
+      document.getElementById('hoursCount').textContent = String(hours).padStart(2, '0');
+      document.getElementById('minsCount').textContent = String(mins).padStart(2, '0');
+      document.getElementById('secsCount').textContent = String(secs).padStart(2, '0');
+    }
+    updateCounter();
+    setInterval(updateCounter, 1000);
+
+    // 8. QUIZ & VOUCHER
+    const quizData = [
+      {
+        q: '¿Dónde empezó todo?',
+        options: ['Logroño', 'Madrid', 'Barcelona'],
+        answer: 0
+      },
+      {
+        q: '¿Cuál es nuestra canción?',
+        options: ['Soleao — Quevedo', 'Despechá — Rosalía', 'Monaco — Bad Bunny'],
+        answer: 0
+      },
+      {
+        q: '¿Qué día celebramos nuestro comienzo?',
+        options: ['18 de abril de 2025', '14 de febrero de 2025', '18 de mayo de 2025'],
+        answer: 0
+      }
+    ];
+    let qIdx = 0;
+    const surpriseStart = document.getElementById('surpriseStart');
+    const quizContainer = document.getElementById('quizContainer');
+    const voucherContainer = document.getElementById('voucherContainer');
+    const quizProgress = document.getElementById('quizProgress');
+    const quizQuestion = document.getElementById('quizQuestion');
+    const quizOptions = document.getElementById('quizOptions');
+    const quizFeedback = document.getElementById('quizFeedback');
+
+    document.getElementById('startQuizBtn').addEventListener('click', () => {
+      surpriseStart.style.display = 'none';
+      quizContainer.style.display = 'block';
+      renderQuestion();
+    });
+
+    function renderQuestion() {
+      const item = quizData[qIdx];
+      quizProgress.textContent = `Pregunta ${qIdx + 1} de ${quizData.length}`;
+      quizQuestion.textContent = item.q;
+      quizFeedback.textContent = '';
+      quizOptions.innerHTML = '';
+      item.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt';
+        btn.textContent = opt;
+        btn.addEventListener('click', () => {
+          if (idx === item.answer) {
+            qIdx++;
+            if (qIdx < quizData.length) {
+              renderQuestion();
+            } else {
+              quizContainer.style.display = 'none';
+              voucherContainer.style.display = 'block';
+              confetti({
+                particleCount: 150,
+                spread: 85,
+                origin: { y: 0.6 },
+                colors: ['#8B1E24', '#1E4635', '#C5A059', '#FFFFFF']
+              });
+            }
+          } else {
+            quizFeedback.textContent = '¡Casi! Prueba otra vez 😉';
+          }
+        });
+        quizOptions.appendChild(btn);
+      });
+    }
+  </script>
+</body>
+</html>
